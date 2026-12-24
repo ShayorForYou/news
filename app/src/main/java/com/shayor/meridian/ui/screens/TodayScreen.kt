@@ -124,7 +124,7 @@ fun TodayScreen(painter: SkyPainter, active: () -> Boolean, away: () -> Boolean)
     // From 0, moving with the page, to 1, shortly before it stops. Then the sky above it closes, so nothing shows between it and the clock.
     val closed = { density: Density -> with(density) { if (!ticking) 0f else (1f - (drop(density) - 14.dp.toPx()) / 34.dp.toPx()).coerceIn(0f, 1f) } }
 
-    PullToRefresh({ model.refresh().also { rounds++ } }, statusBar() + 4.dp, Modifier.fillMaxSize()) {
+    PullToRefresh({ model.refresh().also { rounds++ } }, statusBar() + 4.dp, Modifier.fillMaxSize()) { shift ->
         LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxSize(), grid, PaddingValues(top = statusBar() + 10.dp, bottom = dockPadding()), cacheWindow = Near) {
             wide("header") { Header(refreshing) }
             if (ticking) wide(TICKER) { Spacer(Modifier.padding(vertical = GAP).height(TickerHeight)) } // its place, where the page is at the top
@@ -140,8 +140,8 @@ fun TodayScreen(painter: SkyPainter, active: () -> Boolean, away: () -> Boolean)
             cards(latest.take(count).drop(ABOVE))
             if (latest.size > count) wide("more") { Box(Modifier.fillMaxWidth().padding(top = 8.dp), Alignment.Center) { Chip("Show more") { count += 20 } } }
         }
-        SkyFade(painter, top + 14.dp, Modifier.graphicsLayer { alpha = 1f - closed(this) })
-        SkyFade(painter, top / 0.62f, Modifier.graphicsLayer { alpha = closed(this) }) // solid down to the ticker
+        SkyFade(painter, top + 14.dp, Modifier.graphicsLayer { alpha = 1f - closed(this) }, shift)
+        SkyFade(painter, top / 0.62f, Modifier.graphicsLayer { alpha = closed(this) }, shift) // solid down to the ticker
         // Only its layer moves, and the page can be scrolled by it like by anything else.
         if (ticking) Ticker(
             headlines.clusters, headlines.urgent,
