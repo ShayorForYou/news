@@ -140,7 +140,7 @@ fun Ticker(newest: List<Cluster>, urgent: Set<Long>, modifier: Modifier = Modifi
         },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Label("Latest", Modifier.padding(start = 20.dp, end = 6.dp), Type.Label.copy(fontWeight = Type.Head.fontWeight), if (Tone.dark) Tone.Gold else Color(0xFFEDBE68))
+        Label("Latest", Modifier.padding(start = 20.dp, end = 6.dp), Type.Label.copy(fontWeight = Type.Head.fontWeight), Color(0xFFCFC3AB))
         Box(
             Modifier.weight(1f).fillMaxHeight().clipToBounds()
                 .drawWithCache {

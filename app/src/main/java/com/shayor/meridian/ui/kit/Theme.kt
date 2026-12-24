@@ -47,19 +47,19 @@ private class Palette(
 private val Day = Palette(
     ground = Color(0xFFE6E8EB), card = Color.White, raised = Color.White, dock = Color.White, well = Color(0xFFDDE2E8),
     ink = Color(0xFF0B0B0D), onInk = Color.White, muted = Color(0xFF50565F), faint = Color(0xFF676E78), hair = Color(0x140B0B0D),
-    gold = Color(0xFFEDBE68), goldLine = Color(0xFFD9982A), blue = Color(0xFF5B8BCB), blueText = Color(0xFF335D95), flare = Color(0xFFC4402F), onFlare = Color.White,
-    chip = Color(0x8CFFFFFF), track = Color(0x8CFFFFFF), shade = Color(0xFF3B4A5E), picked = Color(0xFFF4E3BF), pickedRim = Color(0xFFC79B52), onPicked = Color(0xFF3A2806), pickedMark = Color(0xFF8A5E12), ghost = Color(0x380B0B0D), switched = Color(0xFFC4954A), resting = Color(0x380B0B0D), knob = Color.White, groove = Color(0x99FFFFFF),
+    gold = Color(0xFFD9C49C), goldLine = Color(0xFFB09A70), blue = Color(0xFF5B8BCB), blueText = Color(0xFF335D95), flare = Color(0xFFC4402F), onFlare = Color.White,
+    chip = Color(0x8CFFFFFF), track = Color(0x8CFFFFFF), shade = Color(0xFF3B4A5E), picked = Color(0xFFE9E1D2), pickedRim = Color(0xFFB5A789), onPicked = Color(0xFF2C261B), pickedMark = Color(0xFF6E6147), ghost = Color(0x2E0B0B0D), switched = Color(0xFFBCAD8D), resting = Color(0x240B0B0D), knob = Color.White, groove = Color(0x99FFFFFF),
     glass = listOf(0.58f, 0.44f, 0.32f), rim = listOf(0.95f, 0.4f, 0.75f),
     base = listOf(Color(0xFFD5DEE8), Color(0xFFE6E8EB), Color(0xFFDFDDD5)),
-    glowBlue = Color(0xFF9DBFE6), glowGold = Color(0xB3D9AC4C), glowWhite = Color(0xE6FFFFFF),
+    glowBlue = Color(0xFF9DBFE6), glowGold = Color(0x80DCCDA8), glowWhite = Color(0xE6FFFFFF),
 )
 
 /** Neutral near-black, so that pictures bring the only colour. No tint in the greys and barely any light behind the glass. */
 private val Night = Palette(
     ground = Color(0xFF0B0B0D), card = Color(0xFF17171A), raised = Color(0xFF28282C), dock = Color(0xFF1B1B1E), well = Color(0xFF222225),
     ink = Color(0xFFF3F3F5), onInk = Color(0xFF0B0B0D), muted = Color(0xFFB0B0B6), faint = Color(0xFF8E8E95), hair = Color(0x1AFFFFFF),
-    gold = Color(0xFFE3C48D), goldLine = Color(0xFFDDB978), blue = Color(0xFF9C9CA4), blueText = Color(0xFFD2D2D7), flare = Color(0xFFF47C69), onFlare = Color(0xFF0B0B0D),
-    chip = Color(0x0DFFFFFF), track = Color(0x1AFFFFFF), shade = Color.Black, picked = Color(0xFF4B402D), pickedRim = Color(0xFFBFA168), onPicked = Color(0xFFF8ECD4), pickedMark = Color(0xFFE9CB93), ghost = Color(0x2EFFFFFF), switched = Color(0xFFD6B67C), resting = Color(0xFF45454B), knob = Color(0xFF1B1B1E), groove = Color(0x73000000),
+    gold = Color(0xFFCFC3AB), goldLine = Color(0xFFBFB297), blue = Color(0xFF9C9CA4), blueText = Color(0xFFD2D2D7), flare = Color(0xFFF47C69), onFlare = Color(0xFF0B0B0D),
+    chip = Color(0x0DFFFFFF), track = Color(0x1AFFFFFF), shade = Color.Black, picked = Color(0xFF3B3832), pickedRim = Color(0xFF8E8673), onPicked = Color(0xFFF1EDE4), pickedMark = Color(0xFFCFC3AB), ghost = Color(0x2EFFFFFF), switched = Color(0xFFA69D89), resting = Color(0xFF3A3A3F), knob = Color(0xFF1B1B1E), groove = Color(0x73000000),
     glass = listOf(0.085f, 0.065f, 0.05f), rim = listOf(0.16f, 0.06f, 0.1f),
     base = listOf(Color(0xFF17171A), Color(0xFF0E0E10), Color(0xFF0B0B0D)),
     glowBlue = Color(0x0FFFFFFF), glowGold = Color(0x0AFFFFFF), glowWhite = Color(0x08FFFFFF),
@@ -82,7 +82,7 @@ object Tone {
     val Muted get() = now.muted
     val Faint get() = now.faint
     val Hair get() = now.hair
-    /** The one accent, used in small amounts: gold, paler by night. */
+    /** The one accent, used in small amounts: a muted gold, never bright. */
     val Gold get() = now.gold
     /** Gold for thin lines, which need to be a little deeper. */
     val GoldLine get() = now.goldLine
@@ -93,7 +93,7 @@ object Tone {
     /** Kept for breaking news alone, so that it always means something. */
     val Flare get() = now.flare
     val OnFlare get() = now.onFlare
-    /** Whatever is chosen among others: a champagne fill, its fine edge, the text on it and its tick. */
+    /** Whatever is chosen among others: a soft sand fill, its fine edge, the text on it and its tick. */
     val Picked get() = now.picked
     val PickedRim get() = now.pickedRim
     val OnPicked get() = now.onPicked

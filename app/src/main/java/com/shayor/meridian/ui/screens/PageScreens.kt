@@ -434,7 +434,7 @@ private fun DrawScope.room(dark: Boolean) {
     drawRect(Brush.verticalGradient(if (dark) listOf(Color(0xFF1C1C1F), Color(0xFF0B0B0D)) else listOf(Color(0xFFD5DEE8), Color(0xFFDFDDD5))))
     fun light(color: Color, x: Float, y: Float) = Offset(size.width * x, size.height * y).let { drawCircle(Brush.radialGradient(listOf(color, color.copy(alpha = 0f)), it, size.width * 0.8f), size.width * 0.8f, it) }
     light(if (dark) Color(0x14FFFFFF) else Color(0xFF9DBFE6), 0f, 0.2f)
-    light(if (dark) Color(0x0AFFFFFF) else Color(0xD9D9AC4C), 1f, 0.9f)
+    light(if (dark) Color(0x0AFFFFFF) else Color(0xA6DCCDA8), 1f, 0.9f)
     // A panel with a headline, a line of text and a chip.
     val ink = if (dark) Color(0xFFF1F3F6) else Color(0xFF0B0B0D)
     val u = size.width / 100
@@ -442,7 +442,7 @@ private fun DrawScope.room(dark: Boolean) {
     drawRoundRect(Color.White.copy(alpha = if (dark) 0.14f else 0.6f), Offset(20 * u, size.height * 0.24f), Size(60 * u, size.height * 0.52f), CornerRadius(12 * u))
     drawRoundRect(ink, Offset(29 * u, size.height * 0.35f), Size(36 * u, 5 * u), round)
     drawRoundRect(ink, Offset(29 * u, size.height * 0.46f), Size(26 * u, 4 * u), round, alpha = 0.35f)
-    drawRoundRect(if (dark) Color(0xFFE3C48D) else Color(0xFFEDBE68), Offset(29 * u, size.height * 0.59f), Size(20 * u, 8 * u), round)
+    drawRoundRect(if (dark) Color(0xFFCFC3AB) else Color(0xFFD9C49C), Offset(29 * u, size.height * 0.59f), Size(20 * u, 8 * u), round)
 }
 
 private val still: (Int) -> Modifier = { Modifier }
