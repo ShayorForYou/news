@@ -57,6 +57,7 @@ class Alerts(private val context: Context, private val prefs: PrefStore, private
                 NotificationChannel(BRIEFING, "Morning briefing", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "The top stories, once a day" },
                 NotificationChannel(QUIET, "During quiet hours", NotificationManager.IMPORTANCE_LOW).apply { description = "Alerts at night, without sound" },
                 NotificationChannel(WIRE, "Live connection", NotificationManager.IMPORTANCE_LOW).apply { description = "Shown while instant alerts are on"; setShowBadge(false) },
+                NotificationChannel(UPDATED, "App updates", NotificationManager.IMPORTANCE_LOW).apply { description = "When a new version has been installed"; setShowBadge(false) },
             ),
         )
     }
@@ -119,6 +120,18 @@ class Alerts(private val context: Context, private val prefs: PrefStore, private
         )
     }
 
+    /** Says that the app was updated, unless it is already open again. */
+    fun updated(version: String) {
+        if (visible) return
+        show(
+            UPDATED.hashCode(),
+            NotificationCompat.Builder(context, UPDATED).setContentTitle("Meridian is up to date").setContentText("Version $version is installed. Tap to open.")
+                .setContentIntent(open("updated", UPDATED.hashCode())),
+        )
+    }
+
+    fun updateSeen() = manager.cancel(UPDATED.hashCode())
+
     private suspend fun post(story: Story, wanted: String, label: String) {
         val channel = if (prefs.now.isQuiet(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))) QUIET else wanted
         val picture = if (prefs.now.saver) null else picture(story.image)
@@ -172,6 +185,7 @@ class Alerts(private val context: Context, private val prefs: PrefStore, private
         const val BRIEFING = "briefing"
         const val QUIET = "quiet"
         const val WIRE = "wire"
+        const val UPDATED = "updated"
 
         /** Whole words only, so "Iran" doesn't match "Tirana". */
         fun mentions(story: Story, phrase: String): Boolean {

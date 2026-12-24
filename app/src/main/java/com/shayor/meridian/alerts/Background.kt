@@ -112,6 +112,18 @@ class WireService : Service() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) WireService.sync(context, context.app.prefs.now.instant)
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            // An update closes the app, so this is the way back in.
+            val app = context.app
+            val result = goAsync()
+            app.scope.launch {
+                try {
+                    if (app.updater.justUpdated()) app.alerts.updated(app.updater.version)
+                } finally {
+                    result.finish()
+                }
+            }
+        }
     }
 }
 

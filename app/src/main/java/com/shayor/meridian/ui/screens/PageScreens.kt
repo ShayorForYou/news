@@ -387,7 +387,8 @@ fun SettingsScreen(setTheme: (ThemeMode) -> Unit) {
         }
         item("about") {
             TitledPanel("About") {
-                PanelRow(Line.Lock, "Private by design", "No account, no ads, no tracking. What you read, save and follow stays on this phone. Stories come straight from their publishers’ own feeds, and from verified newsroom accounts on Bluesky.", divider = false)
+                VersionRow()
+                PanelRow(Line.Lock, "Private by design", "No account, no ads, no tracking. What you read, save and follow stays on this phone.")
             }
         }
     }

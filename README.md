@@ -41,6 +41,10 @@
 
 A story counts as breaking when its outlet labels it so, or when at least four outlets report the same event within four hours.
 
+## Updates
+
+Settings shows the installed version and checks for a newer one when asked. It reads the latest GitHub release of this repository, shows its notes, downloads the APK, compares its SHA-256 with the one GitHub lists and hands it to Android, which asks for confirmation and accepts only an APK signed with the same key. The file is deleted when the updated app first starts. This works while the repository is public.
+
 ## Building
 
 Needs the Android SDK and Java 17 or later to start Gradle, which then fetches JDK 25 if it is missing.
@@ -72,7 +76,7 @@ To add a source for everyone, add an entry to `data/Catalog.kt`.
 | Push to `main` | A signed APK, under "Artifacts" on the run's page for 30 days |
 | A tag equal to `versionName`, such as `1.0.0` | A signed APK, published as a GitHub release |
 
-To release, raise `versionCode` and `versionName` in `app/build.gradle.kts`, push to `main`, then:
+To release, raise `versionCode` and `versionName` in `app/build.gradle.kts`, describe the changes in `.github/release-notes/<version>.md` (the app shows this text with the update), push to `main`, then:
 
 ```sh
 git tag 1.0.0 && git push origin 1.0.0
@@ -83,6 +87,7 @@ Signing uses the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY
 ## Before publishing on Google Play
 
 - Google asks for a declaration for the `specialUse` foreground service. The reason is in the manifest.
+- Remove the updater and `REQUEST_INSTALL_PACKAGES`. Google Play does not allow apps that update themselves.
 - Check each publisher's terms for feeds and for showing article text, above all for commercial use.
 
 ## Credits

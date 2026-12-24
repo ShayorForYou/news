@@ -47,6 +47,7 @@ data class Notice(val text: String, val story: Story? = null, val key: Long = Sy
 class AppModel(app: Application) : AndroidViewModel(app) {
     private val meridian = app as MeridianApp
     val repository = meridian.repository
+    val updater = meridian.updater
     private val store = meridian.prefs
     val prefs: StateFlow<Prefs> = store.flow
     val navigator = Navigator()
@@ -70,6 +71,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     init {
         viewModelScope.launch { meridian.alerts.banner.collect { notice = Notice(it.title, it) } }
         if (store.now.welcomed) Schedule.apply(app, store.now)
+        viewModelScope.launch {
+            if (updater.justUpdated()) {
+                meridian.alerts.updateSeen()
+                notice = Notice("Updated to version ${updater.version}")
+            }
+        }
     }
 
     fun isSaved(story: Story) = saves[story.id] ?: story.saved

@@ -39,10 +39,12 @@ class MainActivity : ComponentActivity() {
         app.alerts.visible = true
         app.repository.wire.hold("app")
         model.returned()
+        app.updater.shown()
     }
 
     override fun onStop() {
         app.alerts.visible = false
+        app.updater.hidden()
         app.repository.wire.release("app")
         super.onStop()
     }

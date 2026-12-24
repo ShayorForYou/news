@@ -20,12 +20,14 @@ class MeridianApp : Application(), SingletonImageLoader.Factory {
     lateinit var prefs: PrefStore private set
     lateinit var repository: Repository private set
     lateinit var alerts: Alerts private set
+    lateinit var updater: Updater private set
 
     override fun onCreate() {
         super.onCreate()
         prefs = PrefStore(this)
         repository = Repository(this, prefs, scope)
         alerts = Alerts(this, prefs, repository, scope)
+        updater = Updater(this, repository.http, scope)
         repository.onFresh = { alerts.onFresh(it) }
     }
 
