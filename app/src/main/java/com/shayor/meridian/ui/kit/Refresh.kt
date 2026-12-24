@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import androidx.compose.ui.zIndex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -138,19 +139,21 @@ private class Puller(private val limit: Float, private val rest: Float, private 
 /**
  * Pulling the page down brings a small pill out from behind it. A ring closes with the pull, turns while loading, and ends
  * as a tick beside a word on what was found. The page is only moved on its layer, never laid out again, so it follows the
- * finger exactly.
+ * finger exactly. The pill lies above the page, so nothing on it can cover the pill. [content] is told how far it has been
+ * moved, in pixels, to be read while drawing.
  */
 @Composable
-fun PullToRefresh(onRefresh: suspend () -> Refreshed, top: Dp, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+fun PullToRefresh(onRefresh: suspend () -> Refreshed, top: Dp, modifier: Modifier = Modifier, content: @Composable BoxScope.(shift: () -> Float) -> Unit) {
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
     val load by rememberUpdatedState(onRefresh)
     val puller = remember(density) { with(density) { Puller(84.dp.toPx(), 66.dp.toPx(), scope, haptic) { load() } } }
+    val shift = remember(puller) { { puller.shift } }
     Box(modifier.nestedScroll(puller)) {
         RefreshPill(
             puller,
-            Modifier.align(Alignment.TopCenter).graphicsLayer {
+            Modifier.zIndex(1f).align(Alignment.TopCenter).graphicsLayer {
                 val t = puller.shown
                 alpha = (t * 2.5f - 0.6f).coerceIn(0f, 1f)
                 scaleX = lerp(0.6f, 1f, t)
@@ -158,7 +161,7 @@ fun PullToRefresh(onRefresh: suspend () -> Refreshed, top: Dp, modifier: Modifie
                 translationY = top.toPx() + (puller.shift - size.height) / 2
             },
         )
-        Box(Modifier.graphicsLayer { translationY = puller.shift }, content = content)
+        Box(Modifier.graphicsLayer { translationY = puller.shift }) { content(shift) }
     }
 }
 

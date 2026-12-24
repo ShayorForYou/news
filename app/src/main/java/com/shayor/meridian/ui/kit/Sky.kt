@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -47,7 +48,7 @@ class Sky {
 class SkyPainter internal constructor(private val sky: Sky, private val tinted: State<Float>) {
     /** [full] is the size of the whole backdrop, of which the canvas may only be the top. */
     fun DrawScope.paint(full: Size) {
-        drawRect(Brush.verticalGradient(Tone.Base, startY = 0f, endY = full.height))
+        drawRect(Brush.verticalGradient(Tone.Base, startY = 0f, endY = full.height), size = full)
         fun at(x: Float, y: Float) = Offset(x * full.width, y * full.height)
         val reach = full.maxDimension
         val tint = if (Tone.dark) null else sky.tint?.invoke() // the night stays neutral
@@ -71,12 +72,15 @@ fun rememberSkyPainter(sky: Sky): SkyPainter {
 @Composable
 fun Backdrop(painter: SkyPainter, modifier: Modifier = Modifier) = Canvas(modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) { with(painter) { paint(size) } }
 
-/** A strip of the same sky over the top of a list, fading out downwards. Masking only this strip is far cheaper than masking the list. */
+/**
+ * A strip of the same sky over the top of a list, fading out downwards. Masking only this strip is far cheaper than masking
+ * the list. [shift] is how far the strip has been moved down with its page, so that it still matches the sky behind it.
+ */
 @Composable
-fun SkyFade(painter: SkyPainter, height: Dp, modifier: Modifier = Modifier) {
+fun SkyFade(painter: SkyPainter, height: Dp, modifier: Modifier = Modifier, shift: () -> Float = { 0f }) {
     val window = LocalWindowInfo.current
     Canvas(modifier.fillMaxWidth().height(height).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; clip = true }) {
-        with(painter) { paint(Size(size.width, window.containerSize.height.toFloat())) }
+        translate(top = -shift()) { with(painter) { paint(Size(size.width, window.containerSize.height.toFloat())) } }
         drawRect(Brush.verticalGradient(0.62f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
     }
 }
