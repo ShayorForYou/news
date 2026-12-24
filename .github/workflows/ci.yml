@@ -1,0 +1,172 @@
+# One branch, main.
+#
+#   Pull request to main     unit tests, lint and an optimised build signed with a throwaway debug key.
+#   Push to main             the same, signed with the release key. The APK is kept with the run for 30 days.
+#   Push a tag like 1.0.0    the same, then the APK is published as a GitHub release.
+#
+# The tag must match versionName in app/build.gradle.kts and point at a commit on main. The release text comes from
+# .github/release-notes/<tag>.md, or is generated from the commits when that file does not exist. A tag with a
+# suffix, like 1.1.0-beta1, is published as a pre-release.
+#
+# Signing uses four repository secrets (Settings > Secrets and variables > Actions):
+#   KEYSTORE_BASE64    the release keystore, base64-encoded: base64 -i release.jks | pbcopy
+#   KEYSTORE_PASSWORD  its store password
+#   KEY_ALIAS          the key's alias
+#   KEY_PASSWORD       the key's password
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["[0-9]*"]
+    paths-ignore:
+      - "**.md"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # A newer push to main replaces the older run, but a release is never cut off half way.
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  check:
+    name: Test and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+
+      - name: Test and lint
+        run: ./gradlew testDebugUnitTest lintDebug
+
+      - name: Upload test and lint reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: app/build/reports
+
+  apk:
+    name: Build the APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+
+      - name: Restore the signing key
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository secret $name is not set. See the top of .github/workflows/ci.yml."
+              exit 1
+            fi
+          done
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+
+      - name: Build
+        if: github.event_name == 'pull_request'
+        run: ./gradlew assembleRelease
+
+      # No configuration cache here: it would write the passwords to disk.
+      - name: Build and sign
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon --no-configuration-cache
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Verify the signature and name the file
+        if: github.event_name != 'pull_request'
+        run: |
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          apk=app/build/outputs/apk/release/app-release.apk
+          certs=$("$apksigner" verify --print-certs "$apk")
+          echo "$certs"
+          if grep -q "CN=Android Debug" <<< "$certs"; then
+            echo "::error::The APK is signed with a debug key"
+            exit 1
+          fi
+          version=$(sed -nE 's/^[[:space:]]*versionName = "(.*)"/\1/p' app/build.gradle.kts)
+          mkdir dist
+          cp "$apk" "dist/meridian-$version.apk"
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+
+      - name: Keep the APK
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: meridian
+          path: dist
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publish the release
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [check, apk]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check the tag
+        run: |
+          version=$(sed -nE 's/^[[:space:]]*versionName = "(.*)"/\1/p' app/build.gradle.kts)
+          if [ "$TAG" != "$version" ]; then
+            echo "::error::Tag $TAG does not match versionName \"$version\" in app/build.gradle.kts"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag $TAG is not on main"
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: meridian
+          path: dist
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes=".github/release-notes/$TAG.md"
+          args=(--verify-tag --title "Meridian $TAG")
+          if [ -f "$notes" ]; then args+=(--notes-file "$notes"); else args+=(--generate-notes); fi
+          case "$TAG" in *-*) args+=(--prerelease) ;; esac
+          gh release create "$TAG" dist/* "${args[@]}"

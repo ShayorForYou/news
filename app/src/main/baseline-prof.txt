@@ -1,0 +1,3 @@
+# Compiled ahead of time on install, so the first scroll is as smooth as the hundredth.
+HSPLcom/shayor/meridian/**->**(**)**
+Lcom/shayor/meridian/**;

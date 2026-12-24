@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Meridian</string>
+    <color name="ground">#DDE3EA</color>
+    <style name="Theme.Meridian" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
