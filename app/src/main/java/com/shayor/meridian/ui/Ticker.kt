@@ -92,6 +92,7 @@ class Reel(private val speed: Float) {
     }
 }
 
+val TickerHeight = 44.dp
 private val Night = Color(0xFF0B0B0D)
 private val Words = Type.Label.copy(fontSize = Type.Body.fontSize, textMotion = TextMotion.Animated) // glyphs may stand between two pixels, so slow movement doesn't shiver
 
@@ -110,6 +111,7 @@ fun Ticker(newest: List<Cluster>, urgent: Set<Long>, modifier: Modifier = Modifi
         if (newest.map { it.key } != shown.map { it.key }) {
             if (shown.isNotEmpty()) {
                 delay(1200) // news comes in bursts
+                while (reel.held) delay(200) // not under the finger of someone reading
                 light.animateTo(0f, tween(200))
             }
             shown = newest
@@ -131,7 +133,7 @@ fun Ticker(newest: List<Cluster>, urgent: Set<Long>, modifier: Modifier = Modifi
     }
     val place = rememberPlace()
     Row(
-        modifier.fillMaxWidth().height(44.dp).then(place.modifier).drawBehind {
+        modifier.fillMaxWidth().height(TickerHeight).then(place.modifier).drawBehind {
             drawRect(Night)
             if (Tone.dark) {
                 drawLine(Tone.Hair, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx())

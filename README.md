@@ -7,7 +7,7 @@
 ## What it does
 
 **Today**
-- A black ticker of the latest headlines, breaking news first. It rests under your finger, can be pushed along, and opens the story you tap.
+- A black ticker of the latest headlines, breaking news first. It stays at the top while you scroll, rests under your finger, can be pushed along, and opens the story you tap.
 - The stories that matter most as large pictures to swipe through.
 - Videos from verified newsrooms, played inside the app one at a time. They begin silent, and don't start by themselves on mobile data while the data saver is on.
 - What just came in on small panes of glass, more if you ask.

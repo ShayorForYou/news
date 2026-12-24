@@ -2,11 +2,14 @@ package com.shayor.meridian.ui.screens
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -55,15 +59,18 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shayor.meridian.data.*
 import com.shayor.meridian.ui.*
 import com.shayor.meridian.ui.kit.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
 @Composable
@@ -81,7 +88,7 @@ private const val HEADLINES = 10
 
 /** [active] while this tab is in front and nothing lies over it, [away] while the reader can't see it at all. */
 @Composable
-fun TodayScreen(active: () -> Boolean, away: () -> Boolean) {
+fun TodayScreen(painter: SkyPainter, active: () -> Boolean, away: () -> Boolean) {
     val model = LocalModel.current
     val newest by model.repository.edition.collectAsStateWithLifecycle()
     val refreshing by model.repository.refreshing.collectAsStateWithLifecycle()
@@ -99,15 +106,28 @@ fun TodayScreen(active: () -> Boolean, away: () -> Boolean) {
         val above = edition.briefing.mapTo(HashSet()) { it.key }
         edition.clusters.filter { it.key !in above && it.lead.video == null && (it.lead.topic == Topic.General || it.lead.topic in prefs.topics) }.take(140)
     }
-    val urgent = remember(edition) { edition.breaking.mapTo(HashSet<Long>()) { it.key } }
-    val headlines = remember(edition, latest) { (edition.breaking.take(4) + latest.sortedByDescending { it.newest }).distinctBy { it.key }.take(HEADLINES) }
+    // The ticker moves nothing on the page, so it always has the newest. They are picked away from the main thread.
+    val headlines by produceState(Headlines(), newest, prefs.topics) { newest?.let { value = withContext(Dispatchers.Default) { headlines(it, prefs.topics) } } }
     var count by rememberSaveable { mutableIntStateOf(FIRST) }
     var rounds by remember { mutableIntStateOf(0) }
+
+    val ticking = waiting || headlines.clusters.isNotEmpty()
+    val top = statusBar()
+    // How far below the clock the ticker stands, in pixels. It moves with the page until it is at the top, and stays there.
+    val drop = remember(grid, top) {
+        { density: Density ->
+            val info = grid.layoutInfo
+            val place = info.visibleItemsInfo.firstOrNull { it.key == TICKER }
+            with(density) { if (place == null) 0f else (place.offset.y - info.viewportStartOffset + GAP.toPx() - top.toPx()).coerceAtLeast(0f) }
+        }
+    }
+    // From 0, moving with the page, to 1, shortly before it stops. Then the sky above it closes, so nothing shows between it and the clock.
+    val closed = { density: Density -> with(density) { if (!ticking) 0f else (1f - (drop(density) - 14.dp.toPx()) / 34.dp.toPx()).coerceIn(0f, 1f) } }
 
     PullToRefresh({ model.refresh().also { rounds++ } }, statusBar() + 4.dp, Modifier.fillMaxSize()) {
         LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxSize(), grid, PaddingValues(top = statusBar() + 10.dp, bottom = dockPadding()), cacheWindow = Near) {
             wide("header") { Header(refreshing) }
-            if (waiting || headlines.isNotEmpty()) wide("ticker") { Ticker(headlines, urgent, Modifier.padding(top = 14.dp, bottom = 14.dp)) { active() && grid.firstVisibleItemIndex <= 1 } }
+            if (ticking) wide(TICKER) { Spacer(Modifier.padding(vertical = GAP).height(TickerHeight)) } // its place, where the page is at the top
             if (edition.briefing.isNotEmpty()) wide("hero") { Hero(edition.briefing, rounds) }
             if (waiting) {
                 wide("bones") { Box(Modifier.padding(horizontal = 14.dp).padding(bottom = 32.dp).fillMaxWidth().height(heroHeight()).background(Tone.Well, Shapes.Hero)) }
@@ -120,7 +140,27 @@ fun TodayScreen(active: () -> Boolean, away: () -> Boolean) {
             cards(latest.take(count).drop(ABOVE))
             if (latest.size > count) wide("more") { Box(Modifier.fillMaxWidth().padding(top = 8.dp), Alignment.Center) { Chip("Show more") { count += 20 } } }
         }
+        SkyFade(painter, top + 14.dp, Modifier.graphicsLayer { alpha = 1f - closed(this) })
+        SkyFade(painter, top / 0.62f, Modifier.graphicsLayer { alpha = closed(this) }) // solid down to the ticker
+        // Only its layer moves, and the page can be scrolled by it like by anything else.
+        if (ticking) Ticker(
+            headlines.clusters, headlines.urgent,
+            Modifier.graphicsLayer { translationY = top.toPx() + drop(this) }.scrollable(grid, Orientation.Vertical, reverseDirection = true), active,
+        )
     }
+}
+
+private const val TICKER = "ticker"
+private val GAP = 14.dp
+
+/** What the ticker says, and which of it is breaking. */
+private class Headlines(val clusters: List<Cluster> = emptyList(), val urgent: Set<Long> = emptySet())
+
+/** Breaking news first, then the newest that isn't among the large pictures anyway. */
+private fun headlines(edition: Edition, topics: Set<Topic>): Headlines {
+    val above = edition.briefing.mapTo(HashSet()) { it.key }
+    val rest = edition.clusters.filter { it.key !in above && it.lead.video == null && (it.lead.topic == Topic.General || it.lead.topic in topics) }.sortedByDescending { it.newest }
+    return Headlines((edition.breaking.take(4) + rest).distinctBy { it.key }.take(HEADLINES), edition.breaking.mapTo(HashSet()) { it.key })
 }
 
 private fun LazyGridScope.wide(key: String, content: @Composable LazyGridItemScope.() -> Unit) = item(key, { GridItemSpan(maxLineSpan) }, key, content)

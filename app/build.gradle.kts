@@ -14,8 +14,8 @@ android {
         applicationId = "com.shayor.meridian"
         minSdk = 26
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.0.4"
     }
 
     // CI passes the repository secrets in under these names (see .github/workflows/ci.yml).

@@ -192,14 +192,14 @@ private fun Home(model: AppModel) {
         for (index in tabs.indices) if (index in visited || index == tab) key(index) {
             TabPane(index == tab) {
                 when (index) {
-                    0 -> TodayScreen({ tab == 0 && entries.isEmpty() }, { tab != 0 || covered })
+                    0 -> TodayScreen(painter, { tab == 0 && entries.isEmpty() }, { tab != 0 || covered })
                     1 -> TopicsScreen(active = tab == 1)
                     2 -> LiveScreen()
                     else -> SavedScreen()
                 }
             }
         }
-        if (tab != 1) SkyFade(painter, statusBar() + 14.dp) // Topics has its names up there
+        if (tab > 1) SkyFade(painter, statusBar() + 14.dp) // Topics has its names up there, and Today its ticker
         Dock(tab, Modifier.align(Alignment.BottomCenter)) {
             if (it != tab) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
             if (it !in visited) visited += it
